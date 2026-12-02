@@ -1,0 +1,16 @@
+FFmpeg WebAssembly core
+======================
+The unmodified @ffmpeg/core 0.12.10 package is distributed as
+ffmpeg/ffmpeg-core.js and ffmpeg/ffmpeg-core.wasm. The core is licensed
+under GPL-2.0-or-later. See ffmpeg-gpl-2.0.txt.
+
+Corresponding source and build scripts
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v12.15
+https://github.com/ffmpegwasm/ffmpeg.wasm/archive/refs/tags/v12.15.tar.gz
+https://github.com/ffmpegwasm/ffmpeg.wasm/blob/v12.15/Dockerfile
+https://github.com/FFmpeg/FFmpeg/tree/n5.1.4
+
+The upstream Dockerfile and build scripts specify the dependency versions,
+source repositories and configuration for the distributed core. Building or
+deploying David's Tools uses the prebuilt npm artifact and requires no Docker.
+The @ffmpeg/ffmpeg wrapper is MIT licensed, see ffmpeg-wrapper.txt.
