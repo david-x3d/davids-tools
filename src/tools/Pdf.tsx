@@ -48,6 +48,7 @@ type Mark = {
   points: Point[];
   text: string;
   color: string;
+  background?: string;
   size: number;
 };
 type Sheet = { id: string; source: number; rotation: number; marks: Mark[] };
@@ -78,7 +79,8 @@ function parsePages(value: string, total: number) {
 }
 export default function Pdf(props: ToolProps) {
   if (props.tool.id === "pdf-edit-text") return <PdfTextEdit {...props} />;
-  if (props.tool.id === "pdf-studio") return <Studio {...props} />;
+  if (["pdf-studio", "pdf-replace-region"].includes(props.tool.id))
+    return <Studio {...props} />;
   if (["pdf-password", "pdf-compress"].includes(props.tool.id))
     return <PdfOptimize {...props} />;
   if (props.tool.id === "pdf-form") return <Forms {...props} />;
@@ -379,7 +381,10 @@ function Studio({
   const [history, setHistory] = useState<Sheet[][]>([[]]);
   const [step, setStep] = useState(0);
   const [zoom, setZoom] = useState(0.85);
-  const [mode, setMode] = useState("text");
+  const [mode, setMode] = useState(
+    tool.id === "pdf-replace-region" ? "replace" : "text",
+  );
+  const [background, setBackground] = useState("#ffffff");
   const [ink, setInk] = useState("#151515");
   const [fontSize, setFontSize] = useState(18);
   const [value, setValue] = useState("");
@@ -585,6 +590,27 @@ function Studio({
             : mark,
         ),
       }));
+    } else if (mode === "replace") {
+      if (
+        value.trim() &&
+        Math.abs(start.x - end.x) * dimensions[0] >= 3 &&
+        Math.abs(start.y - end.y) * dimensions[1] >= 3
+      ) {
+        update((sheet) => ({
+          ...sheet,
+          marks: [
+            ...sheet.marks,
+            {
+              kind: "replace",
+              points,
+              text: value,
+              color: ink,
+              background,
+              size: fontSize,
+            },
+          ],
+        }));
+      }
     } else if (mode !== "select") {
       update((sheet) => ({
         ...sheet,
@@ -601,6 +627,9 @@ function Studio({
     const output = await job.run(async (signal, report) => {
       const hasRedactions = pages.some((sheet) =>
         sheet.marks.some((mark) => mark.kind === "redact"),
+      );
+      const hasReplacements = pages.some((sheet) =>
+        sheet.marks.some((mark) => mark.kind === "replace"),
       );
       const original = file
         ? await PDFDocument.load(await file.arrayBuffer())
@@ -641,6 +670,42 @@ function Studio({
           const a = locate(mark.points[0]),
             b = locate(mark.points.at(-1)!);
           const fill = color(mark.color);
+          if (mark.kind === "replace") {
+            const [first, last] = [mark.points[0], mark.points.at(-1)!];
+            const w =
+              Math.abs(first.x - last.x) * (old % 180 ? box.height : box.width);
+            const h =
+              Math.abs(first.y - last.y) * (old % 180 ? box.width : box.height);
+            const position = locate({
+              x: Math.min(first.x, last.x),
+              y: Math.max(first.y, last.y),
+            });
+            const canvas = document.createElement("canvas");
+            try {
+              canvas.width = Math.ceil(w * 3);
+              canvas.height = Math.ceil(h * 3);
+              const ctx = canvas.getContext("2d")!;
+              ctx.scale(3, 3);
+              ctx.fillStyle = mark.background ?? "#ffffff";
+              ctx.fillRect(0, 0, w, h);
+              ctx.fillStyle = mark.color;
+              ctx.font = `${Math.min(mark.size, h * 0.9)}px Helvetica, Arial, sans-serif`;
+              ctx.textBaseline = "middle";
+              ctx.fillText(mark.text, 0, h / 2, w);
+              const image = await result.embedPng(
+                await (await canvasBlob(canvas)).arrayBuffer(),
+              );
+              pdfPage.drawImage(image, {
+                ...position,
+                width: w,
+                height: h,
+                rotate: degrees(old),
+              });
+            } finally {
+              canvas.width = 0;
+            }
+            continue;
+          }
           if (mark.kind === "text" || mark.kind === "signature")
             pdfPage.drawText(mark.text, {
               ...a,
@@ -681,9 +746,9 @@ function Studio({
         }
       }
       let bytes = binary(await result.save());
-      if (hasRedactions) {
-        // Rebuild every page from composited pixels so original objects, text, forms,
-        // attachments and metadata cannot survive in the redacted export.
+      if (hasRedactions || hasReplacements) {
+        // Secure redaction rebuilds every page. Visual replacements rebuild only
+        // affected pages so untouched pages keep their selectable content.
         const task = openPdf(bytes);
         const clean = await PDFDocument.create();
         const canvas = document.createElement("canvas");
@@ -699,6 +764,14 @@ function Studio({
               `${t("Flattening", "Reduziere")} ${n} / ${rendered.numPages}`,
               (n - 1) / rendered.numPages,
             );
+            if (
+              !hasRedactions &&
+              !pages[n - 1].marks.some((mark) => mark.kind === "replace")
+            ) {
+              const [unchanged] = await clean.copyPages(result, [n - 1]);
+              clean.addPage(unchanged);
+              continue;
+            }
             const { viewport } = await renderPage(rendered, n, canvas, 2);
             const embed = await clean.embedPng(
               await (await canvasBlob(canvas)).arrayBuffer(),
@@ -728,12 +801,24 @@ function Studio({
     if (output) setOutputs([output]);
   }
   const [w, h] = dimensions;
+  const measure = useRef<CanvasRenderingContext2D | null>(null);
   function showMark(mark: Mark, i: number) {
     const a = mark.points[0],
       b = mark.points.at(-1)!;
     const paint = mark.kind === "redact" ? "black" : mark.color;
     const x = a.x * w,
       y = a.y * h;
+    const regionWidth = Math.abs(x - b.x * w);
+    const regionFontSize = Math.min(mark.size, Math.abs(y - b.y * h) * 0.9);
+    let fittedLength: number | undefined;
+    if (mark.kind === "replace" && i >= 0) {
+      measure.current ??= document.createElement("canvas").getContext("2d");
+      if (measure.current) {
+        measure.current.font = `${regionFontSize}px Helvetica, Arial, sans-serif`;
+        if (measure.current.measureText(mark.text).width > regionWidth)
+          fittedLength = regionWidth;
+      }
+    }
     return (
       <g key={i} style={{ opacity: i === selected ? 0.65 : undefined }}>
         {["text", "signature"].includes(mark.kind) ? (
@@ -749,6 +834,43 @@ function Studio({
           >
             {mark.text}
           </text>
+        ) : mark.kind === "replace" && i === -1 ? (
+          <rect
+            x={Math.min(x, b.x * w)}
+            y={Math.min(y, b.y * h)}
+            width={regionWidth}
+            height={Math.abs(y - b.y * h)}
+            fill="none"
+            stroke="#2867d8"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+          />
+        ) : mark.kind === "replace" ? (
+          <svg
+            x={Math.min(x, b.x * w)}
+            y={Math.min(y, b.y * h)}
+            width={Math.abs(x - b.x * w)}
+            height={Math.abs(y - b.y * h)}
+            overflow="hidden"
+          >
+            <rect
+              width="100%"
+              height="100%"
+              fill={mark.background ?? "#ffffff"}
+            />
+            <text
+              x="0"
+              y="50%"
+              dominantBaseline="central"
+              fill={mark.color}
+              fontFamily="Helvetica, Arial, sans-serif"
+              fontSize={regionFontSize}
+              textLength={fittedLength}
+              lengthAdjust="spacingAndGlyphs"
+            >
+              {mark.text}
+            </text>
+          </svg>
         ) : ["highlight", "rect", "redact"].includes(mark.kind) ? (
           <rect
             x={Math.min(x, b.x * w)}
@@ -927,6 +1049,11 @@ function Studio({
                 >
                   {[
                     ["text", "Text", "Text"],
+                    [
+                      "replace",
+                      "Replace text on page",
+                      "Text auf der Seite ersetzen",
+                    ],
                     ["signature", "Typed signature", "Getippte Unterschrift"],
                     ["draw", "Freehand / signature", "Freihand / Unterschrift"],
                     ["line", "Line", "Linie"],
@@ -945,7 +1072,7 @@ function Studio({
                   ))}
                 </select>
               </Field>
-              {["text", "signature"].includes(mode) && (
+              {["text", "signature", "replace"].includes(mode) && (
                 <>
                   <Field label={t("Text to place", "Einzufügender Text")}>
                     <input
@@ -975,6 +1102,15 @@ function Studio({
                   />
                 </Field>
               )}
+              {mode === "replace" && (
+                <Field label={t("Background", "Hintergrund")}>
+                  <input
+                    type="color"
+                    value={background}
+                    onChange={(event) => setBackground(event.target.value)}
+                  />
+                </Field>
+              )}
               {mode === "select" && (
                 <button
                   disabled={selected < 0}
@@ -990,6 +1126,14 @@ function Studio({
                 </button>
               )}
             </div>
+            {mode === "replace" && (
+              <p className="note">
+                {t(
+                  "Enter the replacement, then drag a box around the original text. Edited pages export as images and lose selectable text.",
+                  "Gib den Ersatztext ein und ziehe dann einen Rahmen um den alten Text. Bearbeitete Seiten werden als Bilder exportiert und verlieren auswählbaren Text.",
+                )}
+              </p>
+            )}
             <div className="pdf-layout">
               <nav className="pages" aria-label={t("Pages", "Seiten")}>
                 {pages.map((sheet, i) => (

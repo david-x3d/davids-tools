@@ -25,6 +25,7 @@ export default function PdfTextEdit({
   lang,
   tool,
   transfer,
+  openTool,
 }: ToolProps) {
   const [files, setFiles] = useFiles(incoming);
   const [index, setIndex] = useState(0);
@@ -275,6 +276,29 @@ export default function PdfTextEdit({
           </section>
         </div>
       )}
+      <div className="toolbar">
+        <button
+          disabled={job.busy}
+          onClick={() => {
+            if (
+              Object.keys(edits).length &&
+              !window.confirm(
+                t(
+                  "Switch tools and discard current edits?",
+                  "Werkzeug wechseln und aktuelle Änderungen verwerfen?",
+                ),
+              )
+            )
+              return;
+            openTool("pdf-replace-region", file ? [file] : undefined);
+          }}
+        >
+          {t(
+            "Replace text visually instead",
+            "Text direkt auf der Seite ersetzen",
+          )}
+        </button>
+      </div>
       <p className="note">
         {t(
           "Supports compatible standard-font text runs. Scans, subset fonts and complex text layouts may be unavailable. Replacements don’t reflow the page. Use secure redaction to remove sensitive content.",

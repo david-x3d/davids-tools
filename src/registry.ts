@@ -69,6 +69,14 @@ export const tools = [
       ".pdf",
     ],
     [
+      "pdf-replace-region",
+      "Replace text on the page",
+      "Text auf der Seite ersetzen",
+      "Replace visible text, including on scans",
+      "Sichtbaren Text ersetzen, auch auf Scans",
+      ".pdf",
+    ],
+    [
       "pdf-merge",
       "Merge PDFs",
       "PDFs zusammenführen",
