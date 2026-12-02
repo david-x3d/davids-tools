@@ -1,5 +1,6 @@
 import {
   Component,
+  Fragment,
   Suspense,
   useEffect,
   useRef,
@@ -22,6 +23,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Command,
+  File,
 } from "lucide-react";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource-variable/dm-sans";
@@ -41,6 +43,24 @@ import "./style.css";
 const empty: File[] = [];
 const keys = Object.keys(categories) as Category[];
 type Filter = Category | "all" | "favorites" | "recent";
+function MenuToolLabel({ tool, lang }: { tool: Tool; lang: Lang }) {
+  const { icon: Icon, color } = categories[tool.category];
+  return (
+    <>
+      <span
+        className="menu-tool-icon"
+        style={{ "--tool-color": color } as React.CSSProperties}
+      >
+        <Icon size={17} />
+      </span>
+      <span className="menu-tool-copy">
+        <strong>{tool.title[lang]}</strong>
+        <small>{tool.detail[lang]}</small>
+      </span>
+      <CornerDownLeft className="menu-enter" size={15} />
+    </>
+  );
+}
 function usePreference<T>(key: string, initial: T) {
   const [value, set] = useState<T>(() => {
     try {
@@ -207,10 +227,12 @@ function App() {
       icon: Grid2X2,
       label: t("All tools", "Alle Werkzeuge"),
       count: tools.length,
+      color: undefined,
     },
     ...keys.map((id) => ({
       id,
       icon: categories[id].icon,
+      color: categories[id].color,
       label: categories[id].title[lang],
       count: tools.filter((tool) => tool.category === id).length,
     })),
@@ -219,12 +241,14 @@ function App() {
       icon: Star,
       label: t("Favorites", "Favoriten"),
       count: favorites.length,
+      color: undefined,
     },
     {
       id: "recent",
       icon: Clock,
       label: t("Recent", "Zuletzt verwendet"),
       count: recent.length,
+      color: undefined,
     },
   ];
   const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
@@ -461,16 +485,19 @@ function App() {
               className="filters"
               aria-label={t("Tool categories", "Werkzeugkategorien")}
             >
-              {nav.map(({ id, icon: Icon, label, count }) => (
+              {nav.map(({ id, icon: Icon, label, count, color }) => (
                 <button
                   key={id}
                   aria-pressed={filter === id}
+                  style={{ "--tool-color": color } as React.CSSProperties}
                   onClick={() => {
                     setFilter(id as Filter);
                     setQuery("");
                   }}
                 >
-                  <Icon size={17} />
+                  <span className="filter-icon">
+                    <Icon size={17} />
+                  </span>
                   <span>{label}</span>
                   <small>{count}</small>
                 </button>
@@ -486,38 +513,64 @@ function App() {
                 <span>{visible.length}</span>
               </div>
               {visible.length ? (
-                visible.map((tool) => {
-                  const { icon: Icon, color } = categories[tool.category];
+                visible.map((tool, index) => {
+                  const {
+                    icon: Icon,
+                    color,
+                    title,
+                  } = categories[tool.category];
+                  const startsGroup =
+                    filter === "all" &&
+                    !query &&
+                    visible[index - 1]?.category !== tool.category;
                   return (
-                    <div className="tool-row" key={tool.id}>
-                      <a
-                        href={`#/${tool.id}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          open(tool);
-                        }}
-                      >
-                        <span
-                          className="tool-icon"
+                    <Fragment key={tool.id}>
+                      {startsGroup && (
+                        <h3
+                          className="catalog-group"
                           style={
                             { "--tool-color": color } as React.CSSProperties
                           }
                         >
-                          <Icon size={19} />
-                        </span>
-                        <span>
-                          <strong>{tool.title[lang]}</strong>
-                          <small>{tool.detail[lang]}</small>
-                        </span>
-                      </a>
-                      <button
-                        aria-pressed={favorites.includes(tool.id)}
-                        aria-label={`${t("Toggle favorite", "Favorit umschalten")} · ${tool.title[lang]}`}
-                        onClick={() => star(tool.id)}
-                      >
-                        <Star size={17} />
-                      </button>
-                    </div>
+                          <Icon size={17} />
+                          {title[lang]}
+                        </h3>
+                      )}
+                      <div className="tool-row">
+                        <a
+                          href={`#/${tool.id}`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            open(tool);
+                          }}
+                        >
+                          <span
+                            className="tool-icon"
+                            style={
+                              { "--tool-color": color } as React.CSSProperties
+                            }
+                          >
+                            <Icon size={19} />
+                          </span>
+                          <span>
+                            <strong>{tool.title[lang]}</strong>
+                            <small>{tool.detail[lang]}</small>
+                          </span>
+                          <ArrowUpRight
+                            className="row-open"
+                            size={16}
+                            aria-hidden="true"
+                          />
+                        </a>
+                        <button
+                          aria-pressed={favorites.includes(tool.id)}
+                          aria-label={`${t("Toggle favorite", "Favorit umschalten")} · ${tool.title[lang]}`}
+                          onClick={() => star(tool.id)}
+                        >
+                          <Star size={17} />
+                        </button>
+                      </div>
+                    </Fragment>
                   );
                 })
               ) : (
@@ -541,6 +594,8 @@ function App() {
       )}
       <dialog
         ref={drawer}
+        className="tool-menu"
+        aria-label={t("Find a tool", "Werkzeug finden")}
         onClose={() => {
           setCommand(false);
           setQuery("");
@@ -586,8 +641,7 @@ function App() {
                 className={index === i ? "selected" : ""}
                 onClick={() => open(tool)}
               >
-                {tool.title[lang]}
-                <CornerDownLeft size={15} />
+                <MenuToolLabel tool={tool} lang={lang} />
               </button>
             </li>
           ))}
@@ -597,8 +651,25 @@ function App() {
             {t("No matching tools.", "Keine passenden Werkzeuge.")}
           </p>
         )}
+        <div className="menu-keys" aria-hidden="true">
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> {t("Select", "Auswählen")}
+          </span>
+          <span>
+            <kbd>↵</kbd> {t("Open", "Öffnen")}
+          </span>
+          <span>
+            <kbd>Esc</kbd> {t("Close", "Schließen")}
+          </span>
+        </div>
       </dialog>
-      <dialog ref={picker} onClose={() => setPending([])}>
+      <dialog
+        ref={picker}
+        className="tool-menu"
+        aria-label={t("Open with", "Öffnen mit")}
+        onClose={() => setPending([])}
+      >
         <div className="modal-title">
           <h2>{t("Open with", "Öffnen mit")}</h2>
           <button
@@ -611,7 +682,9 @@ function App() {
         <ul className="drop-list">
           {pending.map((file, i) => (
             <li key={i}>
-              {file.name} <small>{size(file.size)}</small>
+              <File size={16} aria-hidden="true" />
+              <span>{file.name}</span>
+              <small>{size(file.size)}</small>
             </li>
           ))}
         </ul>
@@ -619,8 +692,7 @@ function App() {
           {suggestions.map((tool) => (
             <li key={tool.id}>
               <button onClick={() => open(tool, pending)}>
-                {tool.title[lang]}
-                <CornerDownLeft size={15} />
+                <MenuToolLabel tool={tool} lang={lang} />
               </button>
             </li>
           ))}

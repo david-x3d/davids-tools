@@ -1104,3 +1104,206 @@ figcaption {
     padding: 0;
   }
 }
+
+/* The directory uses the same category markers as the two tool menus. */
+.filters {
+  align-self: start;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.filters button {
+  padding: 6px 8px;
+  min-height: 42px;
+}
+.filter-icon,
+.menu-tool-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 3px;
+  background: var(--tool-color, var(--raise));
+  color: #242422;
+}
+.filters button:not([style*="--tool-color"]) .filter-icon {
+  color: var(--fg);
+}
+.filters button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--tool-color, var(--accent));
+}
+.filters button[aria-pressed="true"] small {
+  color: var(--fg);
+}
+.catalog-head {
+  min-height: 50px;
+  justify-content: space-between;
+}
+.catalog-head h2 {
+  font: 700 1.8rem/1 var(--display);
+}
+.catalog-head > span {
+  padding: 0.24rem 0.45rem;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--fg);
+}
+.catalog-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 20px 0 0;
+  padding: 9px 10px;
+  border-left: 3px solid var(--tool-color);
+  background: color-mix(in srgb, var(--panel), var(--tool-color) 9%);
+  font-size: 0.9rem;
+  font-weight: 720;
+}
+.catalog-group > svg {
+  color: var(--fg);
+}
+.tool-row .tool-icon {
+  background: var(--tool-color);
+  color: #242422;
+}
+.tool-row .row-open {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  opacity: 0.6;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+.tool-row a:hover .row-open,
+.tool-row a:focus-visible .row-open {
+  transform: translate(2px, -2px);
+  opacity: 1;
+}
+.tool-menu {
+  border-top: 3px solid var(--accent);
+  box-shadow: 0 16px 70px #0005;
+  background: var(--panel);
+}
+.tool-menu .modal-search,
+.tool-menu .modal-title {
+  z-index: 1;
+}
+.tool-menu .modal-search {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding: 7px 12px;
+}
+.command-list button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 11px;
+  justify-content: stretch;
+  min-height: 53px;
+}
+.command-list button.selected {
+  border-color: var(--line);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.menu-tool-copy {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.menu-tool-copy strong {
+  font-weight: 700;
+}
+.menu-tool-copy small {
+  font-size: 0.78rem;
+  line-height: 1.28;
+}
+.menu-enter {
+  color: var(--muted);
+}
+.menu-keys {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 15px;
+  padding: 8px 13px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.menu-keys kbd {
+  margin: 0 2px 0 0;
+}
+.drop-list {
+  display: grid;
+  gap: 4px;
+  max-height: 27dvh;
+  overflow: auto;
+}
+.drop-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  background: var(--raise);
+  padding: 7px 9px;
+  border-radius: 3px;
+}
+.drop-list small {
+  white-space: nowrap;
+  font: 0.75rem var(--mono);
+}
+.workspace :is(.toolbar, .fields, .workbar) {
+  background: color-mix(in srgb, var(--panel), var(--workspace-color) 5%);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 9px 10px;
+}
+.workspace :is(.workbar, .text-pdf-form, .exports) .toolbar {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.workspace select:not([multiple]) {
+  appearance: none;
+  max-width: 100%;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    right 15px center,
+    right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.workspace .file-picker .button {
+  background: color-mix(in srgb, var(--panel), var(--workspace-color) 12%);
+  min-height: 41px;
+}
+.workspace .file-picker .button:hover {
+  background: color-mix(in srgb, var(--panel), var(--workspace-color) 21%);
+}
+@media (max-width: 750px) {
+  .filters {
+    padding: 4px;
+    scroll-padding-inline: 5px;
+  }
+  .catalog-group {
+    margin-top: 12px;
+  }
+  .command-list button {
+    min-height: 49px;
+  }
+}
+@media (hover: none) {
+  .menu-keys {
+    display: none;
+  }
+}
+.tool-menu {
+  scroll-padding-block: 57px 39px;
+}
