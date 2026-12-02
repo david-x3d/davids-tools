@@ -1308,7 +1308,7 @@ figcaption {
   scroll-padding-block: 57px 39px;
 }
 
-/* A compact directory on the home route leaves room for full-width editors. */
+/* Keep the directory centered while giving its controls and rows room. */
 .tools-app-home {
   min-height: 100dvh;
   background: var(--bg);
@@ -1332,27 +1332,27 @@ figcaption {
   }
 }
 .tools-app-home :is(.top-inner, .home, footer.frame) {
-  width: min(680px, calc(100% - 32px));
+  width: min(900px, calc(100% - clamp(32px, 6vw, 72px)));
 }
 .tools-app-home .top {
   border-bottom: 0;
 }
 .tools-app-home .top-inner {
-  height: 47px;
+  height: 62px;
 }
 .tools-app-home .top .brand {
-  font: 0.76rem var(--mono);
+  font: 0.875rem var(--mono);
   color: var(--muted);
 }
 .tools-app-home .top .mark {
-  width: 23px;
-  height: 23px;
+  width: 30px;
+  height: 30px;
   font-size: 16px;
   background: var(--raise);
   color: var(--accent);
 }
 .tools-app-home .top-actions :is(button, .source) {
-  height: 31px;
+  min-height: 42px;
   background: transparent;
   border-color: transparent;
 }
@@ -1365,18 +1365,18 @@ figcaption {
 }
 .home {
   font-family: var(--mono);
-  font-size: 0.83rem;
+  font-size: 0.9375rem;
 }
 .home .front {
   display: block;
-  padding: 22px 0 0;
+  padding: clamp(24px, 4vw, 42px) 0 0;
 }
 .home .intro {
   display: block;
 }
 .home-identity {
   text-align: center;
-  margin: 0 0 25px;
+  margin: 0 0 32px;
 }
 .home-mark {
   display: inline-block;
@@ -1387,13 +1387,13 @@ figcaption {
 .home .intro h1 {
   margin: 11px 0 0;
   font:
-    760 clamp(1.7rem, 3.5vw, 2.15rem)/1.1 "DM Sans Variable",
+    760 clamp(2.15rem, 4.5vw, 3.25rem)/1.1 "DM Sans Variable",
     sans-serif;
   letter-spacing: -0.045em;
   white-space: normal;
 }
 .home .searchbox {
-  padding: 0 10px;
+  padding: 0 16px;
   gap: 9px;
 }
 .home .searchbox > svg {
@@ -1401,7 +1401,7 @@ figcaption {
   color: var(--accent);
 }
 .home .searchbox input {
-  min-height: 44px;
+  min-height: 54px;
 }
 .home .intake {
   display: grid;
@@ -1410,8 +1410,8 @@ figcaption {
   justify-items: stretch;
   gap: 10px;
   min-height: 0;
-  margin: 12px 0 18px;
-  padding: 10px;
+  margin: 20px 0 26px;
+  padding: 15px 16px;
   background: transparent;
   color: var(--fg);
   border: 1px solid var(--line);
@@ -1428,64 +1428,60 @@ figcaption {
   gap: 3px;
 }
 .home .intake strong {
-  font-size: 0.86rem;
+  font-size: 1rem;
   letter-spacing: 0;
 }
 .home .intake small {
-  font-size: 0.73rem;
+  font-size: 0.85rem;
 }
 .home .intake > .intake-action:last-of-type {
   align-self: center;
   margin: 0;
-  padding: 7px 10px;
+  padding: 10px 13px;
   color: var(--on-accent);
   background: var(--accent);
   border-radius: 3px;
   text-decoration: none;
   white-space: nowrap;
-  font: 0.75rem var(--mono);
+  font: 0.875rem var(--mono);
 }
 .home .studios {
   grid-template-columns: 1fr;
-  gap: 0;
-  margin: 0 0 19px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  gap: 8px;
+  margin: 0 0 28px;
 }
 .home .studios a {
   grid-template-columns: auto minmax(0, 1fr) auto;
   justify-items: stretch;
   align-items: center;
-  border: 0;
-  border-radius: 0;
-  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-height: 66px;
+  padding: 12px 15px;
   background: transparent;
   gap: 9px;
-}
-.home .studios a + a {
-  border-top: 1px solid var(--line);
 }
 .home .studios a:hover {
   background: var(--panel);
 }
 .home .studios a > svg:first-child {
-  width: 17px;
-  height: 17px;
-  padding: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 6px;
   background: var(--raise);
 }
 .home .studios small {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
 }
 .studio-open {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   border: 1px solid var(--line);
-  padding: 5px 7px;
+  padding: 7px 10px;
   border-radius: 3px;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
 }
 .home .studios a:hover .studio-open {
   color: var(--accent);
@@ -1493,13 +1489,13 @@ figcaption {
 }
 .home .directory {
   grid-template-columns: minmax(0, 1fr);
-  gap: 13px;
+  gap: 20px;
 }
 .home .filters {
   display: flex;
   padding: 0;
-  gap: 12px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 4px 17px;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -1507,8 +1503,8 @@ figcaption {
 }
 .home .filters button {
   flex: none;
-  min-height: 38px;
-  padding: 4px 2px 6px;
+  min-height: 44px;
+  padding: 6px 3px 8px;
   gap: 5px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -1539,29 +1535,30 @@ figcaption {
   display: none;
 }
 .home .catalog-head {
-  padding: 0 0 8px;
+  padding: 0 0 12px;
   min-height: 0;
 }
 .home .catalog-head h2 {
-  font: 700 0.88rem/1.35 var(--mono);
+  font: 700 1.05rem/1.35 var(--mono);
   letter-spacing: 0;
 }
 .home .catalog-group {
-  margin-top: 12px;
-  padding: 6px 8px;
-  font-size: 0.77rem;
+  margin-top: 20px;
+  padding: 9px 12px;
+  font-size: 0.875rem;
   background: var(--panel);
 }
 .home .tool-row {
   padding-right: 3px;
 }
 .home .tool-row a {
-  padding: 7px 6px;
-  gap: 9px;
+  padding: 11px 9px;
+  min-height: 60px;
+  gap: 12px;
 }
 .home .tool-row .tool-icon {
-  width: 27px;
-  height: 27px;
+  width: 34px;
+  height: 34px;
   background: var(--raise);
   color: var(--tool-color);
 }
@@ -1570,17 +1567,17 @@ figcaption {
   height: 15px;
 }
 .home .tool-row small {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
 }
 .tools-app-home footer.frame {
-  margin-top: 26px;
+  margin-top: 36px;
 }
 @media (max-width: 470px) {
   .home .front {
-    padding-top: 14px;
+    padding-top: 20px;
   }
   .home-identity {
-    margin-bottom: 17px;
+    margin-bottom: 24px;
   }
   .home .intake {
     gap: 7px;
@@ -1592,6 +1589,12 @@ figcaption {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .home .filters {
-    gap: 10px;
+    gap: 2px 11px;
+  }
+  .home .filters button {
+    font-size: 0.875rem;
+  }
+  .home .intake > .intake-action:last-of-type {
+    padding-inline: 8px;
   }
 }
