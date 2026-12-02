@@ -256,6 +256,7 @@ function App() {
   const ActiveIcon = active && categories[active.category].icon;
   return (
     <div
+      className={active ? "tools-app" : "tools-app tools-app-home"}
       onDragEnter={(event) => {
         if (event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
@@ -396,7 +397,7 @@ function App() {
           </div>
         </main>
       ) : (
-        <main className="frame">
+        <main className="frame home">
           <section
             className="front"
             aria-label={t(
@@ -405,12 +406,12 @@ function App() {
             )}
           >
             <div className="intro">
-              <h1>
-                David’s{" "}
-                <span>
-                  Tools<span className="word-period">.</span>
+              <div className="home-identity">
+                <span className="home-mark" aria-hidden="true">
+                  [ ✳ ]
                 </span>
-              </h1>
+                <h1>David’s Tools</h1>
+              </div>
               <div className="searchbox">
                 <Search size={22} />
                 <input
@@ -437,14 +438,25 @@ function App() {
               </div>
             </div>
             <label className="intake">
-              <span className="intake-art" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <ArrowDownToLine size={33} />
+              <ArrowDownToLine
+                className="intake-icon"
+                size={18}
+                aria-hidden="true"
+              />
+              <span className="intake-copy">
+                <strong>
+                  {t("Open local files", "Lokale Dateien öffnen")}
+                </strong>
+                <small>
+                  {t(
+                    "Drop files here to find compatible tools",
+                    "Dateien hier ablegen, um passende Werkzeuge zu finden",
+                  )}
+                </small>
               </span>
-              <strong>{t("Drop files here", "Dateien hier ablegen")}</strong>
-              <span>{t("or choose files", "oder Dateien wählen")}</span>
+              <span className="intake-action">
+                {t("Choose files", "Dateien wählen")}
+              </span>
               <input
                 type="file"
                 multiple
@@ -474,7 +486,9 @@ function App() {
                       <strong>{tool.title[lang]}</strong>
                       <small>{tool.detail[lang]}</small>
                     </span>
-                    <ArrowUpRight size={17} />
+                    <span className="studio-open">
+                      {t("Open", "Öffnen")} <ArrowUpRight size={14} />
+                    </span>
                   </a>
                 );
               })}
