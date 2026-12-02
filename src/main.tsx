@@ -24,6 +24,9 @@ import {
   ArrowUpRight,
   Command,
   File,
+  ChevronDown,
+  ChevronUp,
+  ListOrdered,
 } from "lucide-react";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource-variable/dm-sans";
@@ -42,6 +45,7 @@ import "./style.css";
 
 const empty: File[] = [];
 const keys = Object.keys(categories) as Category[];
+const favoriteLimit = 6;
 type Filter = Category | "all" | "favorites" | "recent";
 function MenuToolLabel({ tool, lang }: { tool: Tool; lang: Lang }) {
   const { icon: Icon, color } = categories[tool.category];
@@ -108,6 +112,12 @@ function App() {
   );
   const [theme, setTheme] = usePreference("theme", "dark");
   const [favorites, setFavorites] = usePreference<string[]>("favorites", []);
+  const [categoryOrder, setCategoryOrder] = usePreference<Category[]>(
+    "category-order",
+    keys,
+  );
+  const [editingOrder, setEditingOrder] = useState(false);
+  const [showFavoriteLimit, setShowFavoriteLimit] = useState(false);
   const [recent, setRecent] = usePreference<string[]>("recent", []);
   const [route, setRoute] = useState(currentRoute);
   const [filter, setFilter] = useState<Filter>("all");
@@ -188,9 +198,22 @@ function App() {
     }
   }
   function star(id: string) {
+    if (!favorites.includes(id) && favorites.length >= favoriteLimit) {
+      setShowFavoriteLimit(true);
+      return;
+    }
+    setShowFavoriteLimit(false);
     setFavorites((items) =>
       items.includes(id) ? items.filter((item) => item !== id) : [...items, id],
     );
+  }
+  const orderedCategories = [...new Set([...categoryOrder, ...keys])].filter(
+    (category) => keys.includes(category),
+  );
+  function moveCategory(index: number, offset: number) {
+    const next = [...orderedCategories];
+    [next[index], next[index + offset]] = [next[index + offset], next[index]];
+    setCategoryOrder(next);
   }
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matches = tools.filter((tool) => {
@@ -205,22 +228,28 @@ function App() {
     return terms.every((term) => haystack.includes(term));
   });
   const visible =
-    filter === "recent"
-      ? recent.flatMap((id) => matches.filter((tool) => tool.id === id))
-      : matches.filter(
-          (tool) =>
-            filter === "all" ||
-            tool.category === filter ||
-            (filter === "favorites" && favorites.includes(tool.id)),
-        );
+    filter === "recent" || filter === "favorites"
+      ? (filter === "recent" ? recent : favorites).flatMap((id) =>
+          matches.filter((tool) => tool.id === id),
+        )
+      : orderedCategories
+          .filter((category) => filter === "all" || category === filter)
+          .flatMap((category) =>
+            matches.filter((tool) => tool.category === category),
+          );
   const suggestions = tools
     .filter(
       (tool) => pending.length && pending.every((file) => accepts(tool, file)),
     )
     .toSorted((a, b) => Number(a.accepts === "*") - Number(b.accepts === "*"));
-  const featured = ["pdf-studio", "image-studio", "media-studio"].map((id) =>
-    tools.find((tool) => tool.id === id)!,
+  const featured = orderedCategories.flatMap((category) =>
+    tools.filter(
+      (tool) => tool.category === category && tool.id.endsWith("-studio"),
+    ),
   );
+  const pinned = favorites
+    .slice(0, favoriteLimit)
+    .flatMap((id) => tools.filter((tool) => tool.id === id));
   const nav = [
     {
       id: "all",
@@ -229,7 +258,7 @@ function App() {
       count: tools.length,
       color: undefined,
     },
-    ...keys.map((id) => ({
+    ...orderedCategories.map((id) => ({
       id,
       icon: categories[id].icon,
       color: categories[id].color,
@@ -253,10 +282,14 @@ function App() {
   ];
   const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
   const Studio = active && studios[active.category];
-  const ActiveIcon = active && categories[active.category].icon;
+  const wideWorkspace =
+    active &&
+    (featured.includes(active) ||
+      active.id === "pdf-edit-text" ||
+      active.id === "pdf-replace-region");
   return (
     <div
-      className={active ? "tools-app" : "tools-app tools-app-home"}
+      className="tools-app"
       onDragEnter={(event) => {
         if (event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
@@ -291,9 +324,6 @@ function App() {
               setFilter("all");
             }}
           >
-            <span className="mark" aria-hidden="true">
-              ✳
-            </span>
             David’s Tools
           </a>
           <div className="top-actions">
@@ -341,27 +371,19 @@ function App() {
           </div>
         </div>
       </header>
-      {active && Studio && ActiveIcon ? (
+      {active && Studio ? (
         <main
-          className="workspace frame"
-          style={
-            {
-              "--workspace-color": categories[active.category].color,
-            } as React.CSSProperties
-          }
+          className={`workspace frame${wideWorkspace ? " workspace-wide" : ""}`}
         >
-          <a className="back" href="#/" onClick={() => setIncoming(undefined)}>
-            <ArrowLeft size={16} />
-            {t("All tools", "Alle Werkzeuge")}
-          </a>
-          <div className="workspace-heading">
-            <span className="workspace-icon" aria-hidden="true">
-              <ActiveIcon size={28} />
-            </span>
-            <div className="workspace-title">
-              <h1>{active.title[lang]}</h1>
-              <p>{active.detail[lang]}</p>
-            </div>
+          <div className="workspace-nav no-print">
+            <a
+              className="back"
+              href="#/"
+              onClick={() => setIncoming(undefined)}
+            >
+              <ArrowLeft size={16} />
+              {t("All tools", "Alle Werkzeuge")}
+            </a>
             <button
               aria-pressed={favorites.includes(active.id)}
               aria-label={t("Toggle favorite", "Favorit umschalten")}
@@ -369,6 +391,10 @@ function App() {
             >
               <Star size={19} />
             </button>
+          </div>
+          <div className="workspace-heading">
+            <h1>{active.title[lang]}</h1>
+            <p>{active.detail[lang]}</p>
           </div>
           <div className="workspace-body">
             <ToolBoundary key={active.id} lang={lang}>
@@ -407,9 +433,6 @@ function App() {
           >
             <div className="intro">
               <div className="home-identity">
-                <span className="home-mark" aria-hidden="true">
-                  [ ✳ ]
-                </span>
                 <h1>David’s Tools</h1>
               </div>
               <div className="searchbox">
@@ -467,6 +490,30 @@ function App() {
               />
             </label>
           </section>
+          {!query && filter === "all" && pinned.length > 0 && (
+            <section className="pinned" aria-labelledby="pinned-heading">
+              <h2 id="pinned-heading">{t("Favorites", "Favoriten")}</h2>
+              <ul>
+                {pinned.map((tool) => {
+                  const Icon = categories[tool.category].icon;
+                  return (
+                    <li key={tool.id}>
+                      <a
+                        href={`#/${tool.id}`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          open(tool);
+                        }}
+                      >
+                        <Icon size={16} aria-hidden="true" />
+                        {tool.title[lang]}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           {!query && filter === "all" && (
             <section className="studios" aria-label={t("Studios", "Studios")}>
               {featured.map((tool) => {
@@ -517,6 +564,48 @@ function App() {
                 </button>
               ))}
             </nav>
+            <div className="category-settings">
+              <button
+                className="category-toggle"
+                aria-expanded={editingOrder}
+                aria-controls="category-order"
+                onClick={() => setEditingOrder(!editingOrder)}
+              >
+                <ListOrdered size={16} />
+                {t("Reorder categories", "Kategorien sortieren")}
+              </button>
+              <ol id="category-order" hidden={!editingOrder}>
+                {orderedCategories.map((category, position) => {
+                  const { icon: Icon, title } = categories[category];
+                  return (
+                    <li key={category}>
+                      <Icon size={16} aria-hidden="true" />
+                      <span>{title[lang]}</span>
+                      <button
+                        disabled={position === 0}
+                        aria-label={t(
+                          `Move ${title[lang]} up`,
+                          `${title[lang]} nach oben`,
+                        )}
+                        onClick={() => moveCategory(position, -1)}
+                      >
+                        <ChevronUp size={16} />
+                      </button>
+                      <button
+                        disabled={position === orderedCategories.length - 1}
+                        aria-label={t(
+                          `Move ${title[lang]} down`,
+                          `${title[lang]} nach unten`,
+                        )}
+                        onClick={() => moveCategory(position, 1)}
+                      >
+                        <ChevronDown size={16} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
             <section className="catalog">
               <div className="catalog-head">
                 <h2>
@@ -524,7 +613,12 @@ function App() {
                     ? t("Search results", "Suchergebnisse")
                     : nav.find((item) => item.id === filter)?.label}
                 </h2>
-                <span>{visible.length}</span>
+                <span>
+                  {visible.length}
+                  {filter === "favorites" &&
+                    visible.length <= favoriteLimit &&
+                    ` / ${favoriteLimit}`}
+                </span>
               </div>
               {visible.length ? (
                 visible.map((tool, index) => {
@@ -716,6 +810,22 @@ function App() {
         <div className="drag-overlay">
           <ArrowDownToLine size={42} />
           {t("Drop files here", "Dateien hier ablegen")}
+        </div>
+      )}
+      {showFavoriteLimit && (
+        <div className="favorite-notice">
+          <span role="status">
+            {t(
+              "Your favorites are full. Remove one to add another.",
+              "Deine Favoritenliste ist voll. Entferne einen Favoriten, um einen neuen hinzuzufügen.",
+            )}
+          </span>
+          <button
+            aria-label={t("Dismiss", "Schließen")}
+            onClick={() => setShowFavoriteLimit(false)}
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
       <footer className="frame">

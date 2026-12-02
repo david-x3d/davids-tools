@@ -186,8 +186,9 @@ export const tools = [
       "png-maker",
       "PNG maker",
       "PNG-Ersteller",
-      "Create a transparent or solid-color PNG",
-      "Transparentes oder einfarbiges PNG erstellen",
+      "Remove a background color and save a transparent PNG",
+      "Hintergrundfarbe entfernen und transparentes PNG speichern",
+      "image/*",
     ],
     [
       "image-data",

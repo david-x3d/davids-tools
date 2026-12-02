@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Undo2, Redo2 } from "lucide-react";
 import type { ToolProps } from "../registry";
+import PngMaker from "./PngMaker";
 import {
   decodeImage,
   canvasBlob,
@@ -171,8 +172,8 @@ async function dataUrl(file: Blob) {
   });
 }
 export default function ImageTool(props: ToolProps) {
-  if (["image-exif", "png-maker"].includes(props.tool.id))
-    return <ImageExtras {...props} />;
+  if (props.tool.id === "png-maker") return <PngMaker {...props} />;
+  if (props.tool.id === "image-exif") return <ExifInspector {...props} />;
   return props.tool.id === "image-studio" ? (
     <Studio {...props} />
   ) : (
@@ -900,151 +901,62 @@ function Studio({ tool, files: incoming, lang, transfer }: ToolProps) {
   );
 }
 
-function ImageExtras({ tool, files: incoming, lang, transfer }: ToolProps) {
+function ExifInspector({ tool, files: incoming, lang }: ToolProps) {
   const [files, setFiles] = useFiles(incoming);
-  const [outputs, setOutputs] = useState<File[]>([]);
   const [metadata, setMetadata] = useState("");
-  const [width, setWidth] = useState(512);
-  const [height, setHeight] = useState(512);
-  const [color, setColor] = useState("#ffffff");
-  const [transparent, setTransparent] = useState(true);
-  const url = useUrl(outputs[0]);
   const job = useJob();
   const t = (en: string, de: string) => tr(lang, en, de);
-  const inspect = tool.id === "image-exif";
   async function process() {
     const result = await job.run(async (signal, report) => {
-      if (inspect) {
-        const { parse } = await import("exifr");
-        const result = [];
-        for (const [index, file] of files.entries()) {
-          signal.throwIfAborted();
-          report(file.name, index / files.length);
-          const data = await parse(file, {
-            gps: true,
-            tiff: true,
-            exif: true,
-            iptc: true,
-            xmp: true,
-          });
-          result.push(
-            [
-              file.name,
-              data
-                ? JSON.stringify(data, null, 2)
-                : t(
-                    "No supported metadata found.",
-                    "Keine unterstützten Metadaten gefunden.",
-                  ),
-            ].join("\n"),
-          );
-        }
-        return { metadata: result.join("\n\n") };
-      }
-      if (
-        !Number.isInteger(width) ||
-        !Number.isInteger(height) ||
-        width < 1 ||
-        height < 1
-      )
-        throw new Error(
-          t(
-            "Use positive whole pixel dimensions.",
-            "Verwende positive, ganzzahlige Pixelmaße.",
-          ),
+      const { parse } = await import("exifr");
+      const entries = [];
+      for (const [index, file] of files.entries()) {
+        signal.throwIfAborted();
+        report(file.name, index / files.length);
+        const data = await parse(file, {
+          gps: true,
+          tiff: true,
+          exif: true,
+          iptc: true,
+          xmp: true,
+        });
+        entries.push(
+          [
+            file.name,
+            data
+              ? JSON.stringify(data, null, 2)
+              : t(
+                  "No supported metadata found.",
+                  "Keine unterstützten Metadaten gefunden.",
+                ),
+          ].join("\n"),
         );
-      const canvas = document.createElement("canvas");
-      try {
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d")!;
-        if (!transparent) {
-          ctx.fillStyle = color;
-          ctx.fillRect(0, 0, width, height);
-        }
-        return {
-          file: new File([await canvasBlob(canvas)], "canvas.png", {
-            type: "image/png",
-          }),
-        };
-      } finally {
-        canvas.width = 0;
       }
+      return entries.join("\n\n");
     });
-    if (result?.metadata !== undefined) setMetadata(result.metadata);
-    if (result?.file) setOutputs([result.file]);
+    if (result !== undefined) setMetadata(result);
   }
   return (
     <>
-      {inspect ? (
-        <FilePicker
-          files={files}
-          set={(next) => {
-            setFiles(next);
-            setMetadata("");
-          }}
-          lang={lang}
-          disabled={job.busy}
-          accept={tool.accepts}
-        />
-      ) : (
-        <div className="fields">
-          <Field label={t("Width (px)", "Breite (px)")}>
-            <input
-              type="number"
-              min="1"
-              value={width}
-              onChange={(event) => setWidth(+event.target.value)}
-            />
-          </Field>
-          <Field label={t("Height (px)", "Höhe (px)")}>
-            <input
-              type="number"
-              min="1"
-              value={height}
-              onChange={(event) => setHeight(+event.target.value)}
-            />
-          </Field>
-          <label>
-            <input
-              type="checkbox"
-              checked={transparent}
-              onChange={(event) => setTransparent(event.target.checked)}
-            />{" "}
-            {t("Transparent", "Transparent")}
-          </label>
-          {!transparent && (
-            <Field label={t("Background color", "Hintergrundfarbe")}>
-              <input
-                type="color"
-                value={color}
-                onChange={(event) => setColor(event.target.value)}
-              />
-            </Field>
-          )}
-        </div>
-      )}
+      <FilePicker
+        files={files}
+        set={(next) => {
+          setFiles(next);
+          setMetadata("");
+        }}
+        lang={lang}
+        disabled={job.busy}
+        accept={tool.accepts}
+      />
       <button
         className="primary"
         onClick={process}
-        disabled={job.busy || (inspect && !files.length)}
+        disabled={job.busy || !files.length}
       >
-        {inspect
-          ? t("Inspect EXIF", "EXIF ansehen")
-          : t("Create PNG", "PNG erstellen")}
+        {t("Inspect EXIF", "EXIF ansehen")}
       </button>
       <Job job={job} lang={lang} />
       {metadata && <pre className="result">{metadata}</pre>}
-      {url && (
-        <div className="canvas-area checker">
-          <img
-            src={url}
-            alt={t("PNG preview", "PNG-Vorschau")}
-            className="preview-image"
-          />
-        </div>
-      )}
-      <Exports files={outputs} lang={lang} transfer={transfer} />
     </>
   );
 }
