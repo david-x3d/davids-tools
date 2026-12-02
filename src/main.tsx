@@ -229,6 +229,7 @@ function App() {
   ];
   const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
   const Studio = active && studios[active.category];
+  const ActiveIcon = active && categories[active.category].icon;
   return (
     <div
       onDragEnter={(event) => {
@@ -315,14 +316,27 @@ function App() {
           </div>
         </div>
       </header>
-      {active && Studio ? (
-        <main className="workspace frame">
+      {active && Studio && ActiveIcon ? (
+        <main
+          className="workspace frame"
+          style={
+            {
+              "--workspace-color": categories[active.category].color,
+            } as React.CSSProperties
+          }
+        >
           <a className="back" href="#/" onClick={() => setIncoming(undefined)}>
             <ArrowLeft size={16} />
             {t("All tools", "Alle Werkzeuge")}
           </a>
           <div className="workspace-heading">
-            <h1>{active.title[lang]}</h1>
+            <span className="workspace-icon" aria-hidden="true">
+              <ActiveIcon size={28} />
+            </span>
+            <div className="workspace-title">
+              <h1>{active.title[lang]}</h1>
+              <p>{active.detail[lang]}</p>
+            </div>
             <button
               aria-pressed={favorites.includes(active.id)}
               aria-label={t("Toggle favorite", "Favorit umschalten")}
@@ -331,23 +345,31 @@ function App() {
               <Star size={19} />
             </button>
           </div>
-          <ToolBoundary key={active.id} lang={lang}>
-            <Suspense
-              fallback={
-                <p role="status">
-                  {t("Loading tool…", "Werkzeug wird geladen…")}
-                </p>
-              }
-            >
-              <Studio
-                key={incoming?.id === active.id ? incoming.version : active.id}
-                tool={active}
-                files={incoming?.id === active.id ? incoming.files : empty}
-                lang={lang}
-                transfer={receive}
-              />
-            </Suspense>
-          </ToolBoundary>
+          <div className="workspace-body">
+            <ToolBoundary key={active.id} lang={lang}>
+              <Suspense
+                fallback={
+                  <p role="status">
+                    {t("Loading tool…", "Werkzeug wird geladen…")}
+                  </p>
+                }
+              >
+                <Studio
+                  key={
+                    incoming?.id === active.id ? incoming.version : active.id
+                  }
+                  tool={active}
+                  files={incoming?.id === active.id ? incoming.files : empty}
+                  lang={lang}
+                  transfer={receive}
+                  openTool={(id, files) => {
+                    const target = tools.find((tool) => tool.id === id);
+                    if (target) open(target, files);
+                  }}
+                />
+              </Suspense>
+            </ToolBoundary>
+          </div>
         </main>
       ) : (
         <main className="frame">

@@ -36,6 +36,7 @@ export type ToolProps = {
   files: File[];
   lang: Lang;
   transfer: (files: File[]) => void;
+  openTool: (id: string, files?: File[]) => void;
 };
 function group(
   category: Category,
@@ -57,6 +58,14 @@ export const tools = [
       "PDF-Studio",
       "Annotate, sign & organize pages",
       "Kommentieren, signieren und Seiten sortieren",
+      ".pdf",
+    ],
+    [
+      "pdf-edit-text",
+      "Edit PDF text",
+      "PDF-Text bearbeiten",
+      "Replace existing text in compatible PDFs",
+      "Vorhandenen Text in kompatiblen PDFs ersetzen",
       ".pdf",
     ],
     [

@@ -22,6 +22,7 @@ import {
   Plus,
   ChevronUp,
   ChevronDown,
+  Pencil,
 } from "lucide-react";
 import type { ToolProps } from "../registry";
 import {
@@ -37,6 +38,7 @@ import {
   useFiles,
   useJob,
 } from "../shared";
+import PdfTextEdit from "./PdfTextEdit";
 import PdfOptimize from "./PdfOptimize";
 import { openPdf, renderPage } from "./pdf-engine";
 
@@ -75,6 +77,7 @@ function parsePages(value: string, total: number) {
   });
 }
 export default function Pdf(props: ToolProps) {
+  if (props.tool.id === "pdf-edit-text") return <PdfTextEdit {...props} />;
   if (props.tool.id === "pdf-studio") return <Studio {...props} />;
   if (["pdf-password", "pdf-compress"].includes(props.tool.id))
     return <PdfOptimize {...props} />;
@@ -361,7 +364,13 @@ function Utility({ tool, files: incoming, lang, transfer }: ToolProps) {
   );
 }
 
-function Studio({ files: incoming, lang, transfer, tool }: ToolProps) {
+function Studio({
+  files: incoming,
+  lang,
+  transfer,
+  tool,
+  openTool,
+}: ToolProps) {
   const [files, setFiles] = useFiles(incoming);
   const [doc, setDoc] = useState<PDFDocumentProxy>();
   const [sourceError, setSourceError] = useState("");
@@ -766,18 +775,39 @@ function Studio({ files: incoming, lang, transfer, tool }: ToolProps) {
   }
   return (
     <>
-      <FilePicker
-        disabled={job.busy}
-        files={files}
-        set={setFiles}
-        lang={lang}
-        accept={tool.accepts}
-        multiple={false}
-      />
+      <div className="workbar">
+        <FilePicker
+          disabled={job.busy}
+          files={files}
+          set={setFiles}
+          lang={lang}
+          accept={tool.accepts}
+          multiple={false}
+        />
+        <button
+          disabled={job.busy}
+          onClick={() => {
+            if (
+              step &&
+              !window.confirm(
+                t(
+                  "Leave this workspace and discard its current edits?",
+                  "Arbeitsbereich verlassen und aktuelle Änderungen verwerfen?",
+                ),
+              )
+            )
+              return;
+            openTool("pdf-edit-text", file ? [file] : undefined);
+          }}
+        >
+          <Pencil size={16} />
+          {t("Edit existing text", "Vorhandenen Text bearbeiten")}
+        </button>
+      </div>
       <p className="note">
         {t(
-          "Add new content and organize pages. Existing text remains embedded. Redaction exports image-only pages.",
-          "Füge Inhalte hinzu und ordne Seiten. Vorhandener Text bleibt eingebettet. Schwärzungen werden als Bildseiten exportiert.",
+          "Redaction exports image-only pages.",
+          "Schwärzungen werden als Bildseiten exportiert.",
         )}
       </p>
       {sourceError && (
